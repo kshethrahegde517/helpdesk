@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, Clock, OctagonAlert, PauseCircle } from "l
 import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui";
-import { fmtCountdown, PRIORITY_LABEL, SLA_LABEL, STATUS_LABEL } from "@/lib/format";
+import { fmtCountdown, fmtDateTime, PRIORITY_LABEL, SLA_LABEL, STATUS_LABEL } from "@/lib/format";
 import type { Priority, SlaInfo, SlaState, TicketStatus } from "@/lib/types";
 
 const STATUS_STYLE: Record<TicketStatus, string> = {
@@ -106,8 +106,8 @@ export function SlaClock({
         Target {Math.round(targetMinutes / 60) >= 1 ? `${+(targetMinutes / 60).toFixed(1)}h` : `${targetMinutes}m`}
         {" · "}
         {completed && completedAt
-          ? `done ${new Date(completedAt).toLocaleString()}`
-          : `due ${new Date(due).toLocaleString()}`}
+          ? `done ${fmtDateTime(completedAt)}`
+          : `due ${fmtDateTime(dueAt)}`}
       </p>
     </div>
   );

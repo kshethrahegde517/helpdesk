@@ -75,7 +75,7 @@ export function VolumeChart({ data }: { data: DailyCount[] }) {
   const total = data.reduce((s, d) => s + d.count, 0);
   const peak = data.reduce((best, d, i) => (d.count > data[best].count ? i : best), 0);
   const fmtDay = (iso: string) =>
-    new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
 
   return (
     <div>

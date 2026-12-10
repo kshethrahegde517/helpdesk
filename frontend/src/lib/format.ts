@@ -34,15 +34,16 @@ export const SLA_LABEL: Record<SlaState, string> = {
   breached: "Breached",
 };
 
-const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const dateTimeFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+// All dates and times are shown in UTC, whatever the viewer's local timezone.
+const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
+const dateTimeFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
 export function fmtDate(iso: string | null | undefined): string {
   return iso ? dateFmt.format(new Date(iso)) : "—";
 }
 
 export function fmtDateTime(iso: string | null | undefined): string {
-  return iso ? dateTimeFmt.format(new Date(iso)) : "—";
+  return iso ? `${dateTimeFmt.format(new Date(iso))} UTC` : "—";
 }
 
 export function fmtRelative(iso: string, now: number = Date.now()): string {
@@ -94,8 +95,8 @@ export function fmtNumber(n: number): string {
 
 export function todayIso(offsetDays = 0): string {
   const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  d.setUTCDate(d.getUTCDate() + offsetDays);
+  return d.toISOString().slice(0, 10); // UTC calendar date
 }
 
 export const ALLOWED_EXTENSIONS =
