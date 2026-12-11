@@ -7,7 +7,7 @@ This is a role-based support ticketing platform. Each customer company gets its 
 | Frontend | Next.js 16 (App Router, TypeScript, Tailwind CSS 4) in `frontend/` |
 | Backend | Python FastAPI with SQLAlchemy 2, Alembic and Pydantic 2 in `backend/` |
 | Database | PostgreSQL 18 |
-| API | REST under `/api`; interactive docs at `http://localhost:8000/api/docs` |
+| API | REST under `/api`; interactive docs at `http://localhost:<backend PORT>/api/docs` |
 
 ## Features (mapped to the requirements document)
 
@@ -61,16 +61,16 @@ psql -U postgres -c "CREATE DATABASE helpdesk_test;"   # only needed to run the 
 cd backend
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-copy .env.example .env      # then edit: DATABASE_URL, SECRET_KEY (any 32+ char random string), LIBPQ_DIR
+copy .env.example .env      # then edit: PORT, DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD, SECRET_KEY (any 32+ char random string), LIBPQ_DIR
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m app.cli create-superadmin --email you@yourcompany.com --name "Your Name"
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m app             # serves on HOST:PORT from .env; add --reload while developing
 ```
 
 > **Windows Application Control note.** On this machine, Windows blocks some compiled Python extensions, specifically SQLAlchemy's optional C speedups and the psycopg binary driver. The setup works around both:
 > - SQLAlchemy is installed as pure Python: `set DISABLE_SQLALCHEMY_CEXT=1` then `pip install --force-reinstall --no-binary sqlalchemy sqlalchemy==2.1.10`.
 > - psycopg uses PostgreSQL's own signed `libpq.dll`, found through `LIBPQ_DIR=C:\Program Files\PostgreSQL\18\bin` in `.env`.
-> - Run tools with `python -m alembic` and `python -m uvicorn` rather than the `.exe` launchers.
+> - Run tools with `python -m alembic` and `python -m app` rather than the `.exe` launchers.
 >
 > None of this is needed on Linux or macOS.
 
@@ -78,11 +78,11 @@ copy .env.example .env      # then edit: DATABASE_URL, SECRET_KEY (any 32+ char 
 ```powershell
 cd frontend
 npm install
-copy .env.example .env.local   # BACKEND_URL=http://localhost:8000
+copy .env.example .env.local   # PORT (this app) and BACKEND_URL (http://localhost:<backend PORT>)
 npm run build
-npm start                      # or `npm run dev` while developing
+npm start                      # or `npm run dev` while developing; both use PORT from .env.local
 ```
-Open http://localhost:3000 and sign in as the Super Admin. Typical first steps:
+Open http://localhost:<frontend PORT> (3000 in the example file) and sign in as the Super Admin. Typical first steps:
 1. Create shared modules and categories.
 2. Create a company. You'll set its Customer Admin's temporary password.
 
@@ -91,14 +91,14 @@ The Customer Admin then signs in and:
 2. Adds agents and customer users.
 3. Optionally adds company-specific modules and SLA overrides.
 
-The browser only ever talks to `localhost:3000`. Next.js proxies `/api/*` to FastAPI, which keeps the session cookie first-party and avoids CORS.
+The browser only ever talks to the frontend's port. Next.js proxies `/api/*` to FastAPI, which keeps the session cookie first-party and avoids CORS.
 
 ## Tests
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m pytest
 ```
-The 16 integration tests run against `TEST_DATABASE_URL`. The schema is built with the real Alembic migration. They cover:
+The 16 integration tests run against the `TEST_DB_NAME` database, on the server set by `DB_HOST` and `DB_PORT`. The schema is built with the real Alembic migration. They cover:
 - authentication, lockout and the forced password change
 - tenant isolation
 - role permissions

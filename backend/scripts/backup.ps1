@@ -15,15 +15,26 @@
 param(
     [string]$BackupDir = (Join-Path $PSScriptRoot "..\backups"),
     [int]$Keep = 14,
-    [string]$PgBin = "C:\Program Files\PostgreSQL\18\bin",
-    [string]$DbHost = "localhost",
-    [int]$Port = 5432,
-    [string]$Database = "helpdesk",
-    [string]$User = "postgres"
+    [string]$PgBin,
+    [string]$DbHost,
+    [int]$Port,
+    [string]$Database,
+    [string]$User
 )
 $ErrorActionPreference = "Stop"
 
-# Password: use $env:PGPASSWORD or a pgpass.conf file; never hard-code it here.
+# Connection settings default to the DB_* values in backend\.env.
+. (Join-Path $PSScriptRoot "db-env.ps1")
+$dbEnv = Read-HelpdeskDbEnv
+if (-not $DbHost)   { $DbHost = $dbEnv["DB_HOST"] }
+if (-not $Port)     { $Port = [int]$dbEnv["DB_PORT"] }
+if (-not $Database) { $Database = $dbEnv["DB_NAME"] }
+if (-not $User)     { $User = $dbEnv["DB_USER"] }
+if (-not $PgBin)    { $PgBin = $dbEnv["LIBPQ_DIR"] }   # PostgreSQL bin folder (holds pg_dump/pg_restore)
+if (-not $PgBin)    { throw "Pass -PgBin or set LIBPQ_DIR in backend\.env to the PostgreSQL bin folder" }
+# Password: $env:PGPASSWORD if set, else DB_PASSWORD from .env, else a pgpass.conf file.
+if (-not $env:PGPASSWORD -and $dbEnv["DB_PASSWORD"]) { $env:PGPASSWORD = $dbEnv["DB_PASSWORD"] }
+
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $target = Join-Path $BackupDir "helpdesk_$stamp"
 New-Item -ItemType Directory -Force -Path $target | Out-Null

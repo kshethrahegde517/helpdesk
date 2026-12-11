@@ -11,13 +11,25 @@
 #>
 param(
     [Parameter(Mandatory = $true)][string]$BackupPath,
-    [string]$PgBin = "C:\Program Files\PostgreSQL\18\bin",
-    [string]$DbHost = "localhost",
-    [int]$Port = 5432,
-    [string]$Database = "helpdesk",
-    [string]$User = "postgres"
+    [string]$PgBin,
+    [string]$DbHost,
+    [int]$Port,
+    [string]$Database,
+    [string]$User
 )
 $ErrorActionPreference = "Stop"
+
+# Connection settings default to the DB_* values in backend\.env.
+. (Join-Path $PSScriptRoot "db-env.ps1")
+$dbEnv = Read-HelpdeskDbEnv
+if (-not $DbHost)   { $DbHost = $dbEnv["DB_HOST"] }
+if (-not $Port)     { $Port = [int]$dbEnv["DB_PORT"] }
+if (-not $Database) { $Database = $dbEnv["DB_NAME"] }
+if (-not $User)     { $User = $dbEnv["DB_USER"] }
+if (-not $PgBin)    { $PgBin = $dbEnv["LIBPQ_DIR"] }   # PostgreSQL bin folder (holds pg_dump/pg_restore)
+if (-not $PgBin)    { throw "Pass -PgBin or set LIBPQ_DIR in backend\.env to the PostgreSQL bin folder" }
+# Password: $env:PGPASSWORD if set, else DB_PASSWORD from .env, else a pgpass.conf file.
+if (-not $env:PGPASSWORD -and $dbEnv["DB_PASSWORD"]) { $env:PGPASSWORD = $dbEnv["DB_PASSWORD"] }
 
 $dump = Join-Path $BackupPath "database.dump"
 if (-not (Test-Path $dump)) { throw "No database.dump found in $BackupPath" }

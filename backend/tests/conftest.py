@@ -8,10 +8,10 @@ from dotenv import dotenv_values
 
 # Point the app at the test database and a temp upload folder before it is imported.
 _env = dotenv_values(Path(__file__).resolve().parents[1] / ".env")
-_test_url = os.environ.get("TEST_DATABASE_URL") or _env.get("TEST_DATABASE_URL")
-if not _test_url:
-    raise RuntimeError("TEST_DATABASE_URL must be set to run tests")
-os.environ["DATABASE_URL"] = _test_url
+_test_db = os.environ.get("TEST_DB_NAME") or _env.get("TEST_DB_NAME")
+if not _test_db:
+    raise RuntimeError("TEST_DB_NAME must be set to run tests")
+os.environ["DB_NAME"] = _test_db
 _UPLOADS = tempfile.mkdtemp(prefix="helpdesk-test-uploads-")
 os.environ["UPLOAD_DIR"] = _UPLOADS
 

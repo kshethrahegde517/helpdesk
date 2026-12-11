@@ -2,7 +2,10 @@ import type { NextConfig } from "next";
 
 // All browser calls go to same-origin /api/*, proxied to the FastAPI backend.
 // Same-origin keeps the httpOnly session cookie first-party and avoids CORS.
-const backend = process.env.BACKEND_URL ?? "http://localhost:8000";
+const backend = process.env.BACKEND_URL;
+if (!backend) {
+  throw new Error("BACKEND_URL is not set. Add it to frontend/.env.local (e.g. http://localhost:<backend PORT>).");
+}
 
 const nextConfig: NextConfig = {
   experimental: {
